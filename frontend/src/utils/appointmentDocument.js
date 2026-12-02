@@ -1,3 +1,5 @@
+import barangayIdFormUrl from '@/assets/forms/barangay-id-application.pdf?url'
+
 function rtfText(value) {
   return String(value).replace(/\r\n?/g, '\n').replace(/[\\{}\t\n\u0080-\uFFFF]/g, character => {
     if (character === '\n') return '\\par\n'
@@ -67,6 +69,10 @@ PETSA NG PAGKAWALANG BISA: ____________________`,
 }
 
 export function appointmentTemplate(purpose) {
+  if (purpose === 'Barangay ID Application' || purpose === 'Barangay ID Renewal') {
+    return { filename: 'barangay-id-application.pdf', url: barangayIdFormUrl }
+  }
+
   if (!Object.hasOwn(templates, purpose)) return null
 
   const title = purpose === 'Business Permit'

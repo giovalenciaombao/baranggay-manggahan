@@ -74,12 +74,16 @@ class AppointmentController extends Controller
 
     public function store(Request $request)
     {
+        $documentTypes = in_array($request->input('purpose'), ['Barangay ID Application', 'Barangay ID Renewal'], true)
+            ? 'rtf,docx,pdf'
+            : 'rtf,docx';
+
         $request->validate([
             'purpose' => 'required|string|max:255',
             'notes'   => 'nullable|string',
             'document' => [
                 Rule::requiredIf($request->routeIs('appointments.with-document')),
-                'nullable', 'file', 'max:2048', 'extensions:rtf,docx', 'mimes:rtf,docx',
+                'nullable', 'file', 'max:2048', "extensions:{$documentTypes}", "mimes:{$documentTypes}",
             ],
         ]);
 

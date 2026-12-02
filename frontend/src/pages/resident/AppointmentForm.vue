@@ -40,6 +40,15 @@
         </select>
       </div>
 
+      <a
+        v-if="template?.url"
+        :href="template.url"
+        :download="template.filename"
+        class="btn btn-secondary px-4 py-2.5 text-sm"
+      >
+        Download Barangay ID Form (PDF)
+      </a>
+
       <fieldset v-if="template" class="grid gap-2 sm:grid-cols-2">
         <legend class="mb-2 text-sm font-medium text-gray-700">How would you like to fill in your request?</legend>
         <label class="flex items-center gap-2 rounded-xl border border-gray-200 p-3 text-sm">
@@ -53,8 +62,9 @@
       </fieldset>
 
       <div v-if="uploadMode" class="space-y-3 border-t border-gray-200 pt-4">
-        <p class="text-sm text-gray-600">Download the editable document, fill in your information in Word, and attach the saved file before booking.</p>
-        <AppButton type="button" variant="outline" @click="downloadTemplate">
+        <p v-if="template.url" class="text-sm text-gray-600">Fill in the downloaded PDF, save your changes, and attach the completed file before booking.</p>
+        <p v-else class="text-sm text-gray-600">Download the editable document, fill in your information in Word, and attach the saved file before booking.</p>
+        <AppButton v-if="!template.url" type="button" variant="outline" @click="downloadTemplate">
           Download Editable Document
         </AppButton>
         <div>
@@ -65,13 +75,13 @@
             :key="form.purpose"
             id="appointment-document"
             type="file"
-            accept=".rtf,.docx"
+            :accept="acceptedDocumentExtensions.join(',')"
             required
             aria-describedby="appointment-document-help"
             class="w-full text-sm"
             @change="file = $event.target.files[0] ?? null"
           >
-          <p id="appointment-document-help" class="text-xs text-gray-500 mt-1">RTF or DOCX, up to 2 MB</p>
+          <p id="appointment-document-help" class="text-xs text-gray-500 mt-1">{{ acceptedDocumentFormats }}, up to 2 MB</p>
         </div>
       </div>
 
@@ -150,7 +160,7 @@ const loading  = ref(false)
 const apiError = ref('')
 
 const requestPrompts = {
-  'Barangay ID Renewal': 'Enter your current address and describe any information that needs to change on your ID.',
+  'Barangay ID Renewal': 'If any information on your current Barangay ID needs to change, describe it here.',
   'Complaint Filing': 'Briefly describe the complaint, including when and where the incident happened.',
   'Others': 'Specify the document or service you need and include the details staff need to prepare for your visit.',
 }
@@ -160,7 +170,20 @@ const address = { label: 'Complete residential address' }
 const documentUse = { label: 'Purpose of the document' }
 const requestedBy = { label: 'Requested by' }
 
+const barangayIdFields = [
+  { label: 'Given name' },
+  { label: 'Middle name', optional: true },
+  { label: 'Last name' },
+  { label: 'Civil status' },
+  { label: 'Age', type: 'number' },
+  { label: 'Address' },
+  { label: 'Birth date', type: 'date' },
+  { label: 'Birthplace' },
+]
+
 const documentFields = {
+  'Barangay ID Application': barangayIdFields,
+  'Barangay ID Renewal': barangayIdFields,
   'Certificate of Indigency': [fullName, address, documentUse],
   'Certificate of Residency': [fullName, address, documentUse],
   'Barangay Clearance': [
@@ -199,6 +222,7 @@ const documentFields = {
 }
 
 const purposes = [
+  'Barangay ID Application',
   'Barangay ID Renewal',
   'Certificate of Residency',
   'Certificate of Indigency',
@@ -230,6 +254,8 @@ const fields = computed(() => documentFields[form.purpose] ?? [])
 const fieldErrors = ref({})
 const template = computed(() => appointmentTemplate(form.purpose))
 const uploadMode = computed(() => Boolean(template.value && form.method === 'upload'))
+const acceptedDocumentExtensions = computed(() => template.value?.url ? ['.pdf', '.rtf', '.docx'] : ['.rtf', '.docx'])
+const acceptedDocumentFormats = computed(() => template.value?.url ? 'PDF, RTF, or DOCX' : 'RTF or DOCX')
 const file = ref(null)
 const notesError = ref('')
 
@@ -248,14 +274,17 @@ async function handleSubmit() {
   let payload = { purpose: form.purpose, notes }
 
   if (uploading) {
-    if (!file.value || !/\.(rtf|docx)$/i.test(file.value.name) || file.value.size > 2 * 1024 * 1024) {
-      apiError.value = 'Attach a completed RTF or DOCX file up to 2 MB.'
+    const attachment = file.value
+    const filename = attachment?.name.toLowerCase() ?? ''
+    if (!attachment || attachment.size > 2 * 1024 * 1024 ||
+        !acceptedDocumentExtensions.value.some(extension => filename.endsWith(extension))) {
+      apiError.value = 'Attach a completed ' + acceptedDocumentFormats.value + ' file up to 2 MB.'
       return
     }
     payload = new FormData()
     payload.append('purpose', form.purpose)
     payload.append('notes', notes)
-    payload.append('document', file.value)
+    payload.append('document', attachment)
   } else if (fields.value.length) {
     const errors = {}
     const details = []
