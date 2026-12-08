@@ -21,13 +21,20 @@ class PortalWorkflowTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-27 15:30', 'Asia/Manila'));
         Sanctum::actingAs($this->createActiveUser('resident'));
 
-        $this->postJson('/api/appointments', ['purpose' => 'Barangay Clearance'])
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lT8AAAAASUVORK5CYII=');
+        $payload = [
+            'purpose' => 'Barangay Clearance',
+            'id_photo' => UploadedFile::fake()->createWithContent('photo.png', $png),
+            'valid_id' => UploadedFile::fake()->createWithContent('id.pdf', "%PDF-1.4\n%%EOF\n"),
+        ];
+
+        $this->post('/api/appointments', $payload, ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('appointment.date', '2026-11-27')
             ->assertJsonPath('appointment.time', '4:00 PM')
             ->assertJsonPath('appointment.status', 'pending');
 
-        $this->postJson('/api/appointments', ['purpose' => 'Barangay Clearance'])
+        $this->post('/api/appointments', $payload, ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('appointment.date', '2026-12-01')
             ->assertJsonPath('appointment.time', '8:00 AM');

@@ -48,4 +48,9 @@ class Appointment extends Model
     {
         return $this->hasOne(AppointmentDocument::class);
     }
+
+    public function identityFiles()
+    {
+        return $this->hasMany(AppointmentIdentityFile::class);
+    }
 }

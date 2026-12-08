@@ -85,6 +85,15 @@ class AppointmentController extends Controller
                 Rule::requiredIf($request->routeIs('appointments.with-document')),
                 'nullable', 'file', 'max:2048', "extensions:{$documentTypes}", "mimes:{$documentTypes}",
             ],
+            'id_photo' => 'bail|required|image|max:2048|extensions:jpg,jpeg,png|mimes:jpg,jpeg,png|dimensions:ratio=1/1',
+            'valid_id' => 'bail|required|file|max:2048|extensions:jpg,jpeg,png,pdf|mimes:jpg,jpeg,png,pdf',
+        ], [
+            'id_photo.required' => 'Upload a 1×1 ID photo.',
+            'id_photo.dimensions' => 'Use a square (1×1) ID photo.',
+            'valid_id.required' => 'Upload a copy of your valid ID.',
+        ], [
+            'id_photo' => '1×1 ID photo',
+            'valid_id' => 'valid ID',
         ]);
 
         $file = $request->file('document');
@@ -93,7 +102,17 @@ class AppointmentController extends Controller
             'contents' => base64_encode($file->get()),
         ] : null;
 
-        return $this->withScheduleLock(function () use ($request, $document) {
+        $identityFiles = [];
+        foreach (['id_photo', 'valid_id'] as $kind) {
+            $file = $request->file($kind);
+            $identityFiles[] = [
+                'kind' => $kind,
+                'extension' => strtolower($file->getClientOriginalExtension()),
+                'contents' => $file->get(),
+            ];
+        }
+
+        return $this->withScheduleLock(function () use ($request, $document, $identityFiles) {
             $now = now(self::TIMEZONE);
             $date = $now->copy()->startOfDay();
             $end = $date->copy()->addDays(90);
@@ -114,7 +133,7 @@ class AppointmentController extends Controller
                             continue;
                         }
 
-                        $appointment = DB::transaction(function () use ($request, $day, $time, $document) {
+                        $appointment = DB::transaction(function () use ($request, $day, $time, $document, $identityFiles) {
                             $appointment = Appointment::create([
                                 'user_id' => $request->user()->id,
                                 'purpose' => $request->purpose,
@@ -126,6 +145,7 @@ class AppointmentController extends Controller
                             if ($document) {
                                 $appointment->document()->create($document);
                             }
+                            $appointment->identityFiles()->createMany($identityFiles);
 
                             return $appointment;
                         });
@@ -249,7 +269,7 @@ class AppointmentController extends Controller
 
     public function adminIndex()
     {
-        $appointments = Appointment::with('user:id,first_name,last_name')
+        $appointments = Appointment::with('user:id,first_name,last_name', 'identityFiles:id,appointment_id,kind,extension')
             ->withAggregate('document as document_extension', 'extension')
             ->latest()
             ->get();
@@ -262,7 +282,21 @@ class AppointmentController extends Controller
         $document = $appointment->document()->firstOrFail();
         $filename = "appointment-{$appointment->id}.{$document->extension}";
 
-        return response(base64_decode($document->contents), 200, [
+        return $this->downloadAttachment(base64_decode($document->contents), $filename);
+    }
+
+    public function downloadIdentityFile(Appointment $appointment, string $kind)
+    {
+        $file = $appointment->identityFiles()->where('kind', $kind)->firstOrFail();
+        $name = str_replace('_', '-', $kind);
+        $filename = "appointment-{$appointment->id}-{$name}.{$file->extension}";
+
+        return $this->downloadAttachment($file->contents, $filename);
+    }
+
+    private function downloadAttachment(string $contents, string $filename)
+    {
+        return response($contents, 200, [
             'Content-Type' => 'application/octet-stream',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Cache-Control' => 'private, no-store',

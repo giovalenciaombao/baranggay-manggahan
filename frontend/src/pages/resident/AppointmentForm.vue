@@ -34,11 +34,24 @@
           class="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary"
         >
           <option value="" disabled>Select a purpose</option>
-          <option v-for="purpose in purposes" :key="purpose" :value="purpose">
-            {{ purpose === 'Business Permit' ? 'Barangay Clearance for Business Permit' : purpose }}
-          </option>
+          <optgroup v-for="(group, label) in purposeGroups" :key="label" :label="label">
+            <option v-for="purpose in Object.keys(group)" :key="purpose" :value="purpose">
+              {{ purpose === 'Business Permit' ? 'Barangay Clearance for Business Permit' : purpose }}
+            </option>
+          </optgroup>
         </select>
       </div>
+
+      <section
+        v-if="checklist.length"
+        aria-labelledby="appointment-checklist"
+        class="rounded-xl border border-primary-200 bg-primary-50 px-4 py-3"
+      >
+        <h2 id="appointment-checklist" class="text-sm font-semibold text-primary-dark">What to prepare</h2>
+        <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-gray-700 marker:text-primary">
+          <li v-for="item in checklist" :key="item">{{ item }}</li>
+        </ul>
+      </section>
 
       <a
         v-if="template?.url"
@@ -123,6 +136,30 @@
         <p v-if="notesError" class="text-xs text-red-500 mt-1">{{ notesError }}</p>
       </div>
 
+      <fieldset class="space-y-3 border-t border-gray-200 pt-3">
+        <legend class="pr-2 text-sm font-medium text-gray-700">Identification</legend>
+        <div v-for="requirement in identityRequirements" :key="requirement.name">
+          <label :for="requirement.name" class="block text-sm font-medium text-gray-700 mb-1">
+            {{ requirement.label }} <span class="text-red-400">*</span>
+          </label>
+          <input
+            :id="requirement.name"
+            :name="requirement.name"
+            type="file"
+            :accept="requirement.extensions.join(',')"
+            required
+            :aria-invalid="Boolean(identityErrors[requirement.name])"
+            :aria-describedby="requirement.name + '-help' + (identityErrors[requirement.name] ? ' ' + requirement.name + '-error' : '')"
+            class="w-full text-sm"
+            @change="selectIdentityFile(requirement.name, $event)"
+          >
+          <p :id="requirement.name + '-help'" class="mt-1 text-xs text-gray-500">{{ requirement.help }}</p>
+          <p v-if="identityErrors[requirement.name]" :id="requirement.name + '-error'" class="mt-1 text-xs text-red-500" role="alert">
+            {{ identityErrors[requirement.name] }}
+          </p>
+        </div>
+      </fieldset>
+
       <AppButton
         type="submit"
         variant="primary"
@@ -138,7 +175,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import {
@@ -221,19 +258,68 @@ const documentFields = {
   ],
 }
 
-const purposes = [
-  'Barangay ID Application',
-  'Barangay ID Renewal',
-  'Certificate of Residency',
-  'Certificate of Indigency',
-  'Certificate of Low Income',
-  'Certificate of Good Moral Character',
-  'Business Permit',
-  'Certification for Business Closure',
-  'Barangay Clearance',
-  'Complaint Filing',
-  'Others',
+const barangayIdChecklist = [
+  'Proof of residency, such as a utility bill, lease contract, or land or house title.',
+  'A valid ID or birth certificate for verification during your visit.',
+  'A printed 1×1 or 2×2 ID photo, if requested.',
 ]
+
+const incomeCertificateChecklist = [
+  'A valid ID and proof of residency in the barangay.',
+  'If requested, a brief statement or proof of your financial or employment status, or the reason you need the certificate, such as medical, educational, or financial assistance.',
+]
+
+const purposeGroups = {
+  'IDs & Residency Certificates': {
+    'Barangay ID Application': barangayIdChecklist,
+    'Barangay ID Renewal': [
+      ...barangayIdChecklist,
+      'Your old or expired Barangay ID.',
+    ],
+    'Certificate of Residency': [
+      'Proof that you currently live in the barangay, such as a utility bill, lease agreement, or endorsement from a homeowner or household head.',
+      'A valid ID.',
+    ],
+  },
+  'Indigency, Low Income & Good Moral Character': {
+    'Certificate of Indigency': incomeCertificateChecklist,
+    'Certificate of Low Income': incomeCertificateChecklist,
+    'Certificate of Good Moral Character': [
+      'A valid ID and proof of residency.',
+      'If requested, the purpose of the certificate, such as employment, a scholarship, or a school requirement.',
+    ],
+  },
+  'Business-Related Requests': {
+    'Business Permit': [
+      'The trade name, type of business, and business address.',
+      'Proof of the business location, such as a lease or proof of property ownership.',
+      'DTI, SEC, or CDA registration, if applicable.',
+      'A valid ID for the business owner or applicant.',
+    ],
+    'Certification for Business Closure': [
+      'Proof of prior business registration or clearance.',
+      'The business name, address, owner’s name, and date of closure.',
+      'A valid ID or an authorization if a representative is filing.',
+    ],
+  },
+  'General Clearance, Complaints & Other Purposes': {
+    'Barangay Clearance': [
+      'A valid ID and proof of residency.',
+      'The specific purpose of the clearance, such as employment, police or NBI clearance, a bank or loan application, or another legal or personal matter.',
+    ],
+    'Complaint Filing': [
+      'A valid ID.',
+      'Basic personal details of the complainant and respondent.',
+      'A clear account of what happened, including relevant dates and any supporting details or documents for barangay mediation (Katarungang Pambarangay).',
+    ],
+    'Others': [
+      'Requirements depend on the document or service you specify in Request details.',
+    ],
+  },
+}
+
+const checklistsByPurpose = Object.assign({}, ...Object.values(purposeGroups))
+const purposes = Object.keys(checklistsByPurpose)
 
 function fieldKey(purpose, field) {
   return purpose + '/' + field.label
@@ -250,6 +336,7 @@ const { form, clearDraft } = useFormDraft('appointment', {
   method: 'online',
   ...documentDefaults,
 })
+const checklist = computed(() => checklistsByPurpose[form.purpose] ?? [])
 const fields = computed(() => documentFields[form.purpose] ?? [])
 const fieldErrors = ref({})
 const template = computed(() => appointmentTemplate(form.purpose))
@@ -258,6 +345,27 @@ const acceptedDocumentExtensions = computed(() => template.value?.url ? ['.pdf',
 const acceptedDocumentFormats = computed(() => template.value?.url ? 'PDF, RTF, or DOCX' : 'RTF or DOCX')
 const file = ref(null)
 const notesError = ref('')
+const identityFiles = reactive({})
+const identityErrors = ref({})
+const identityRequirements = [
+  {
+    name: 'id_photo',
+    label: '1×1 ID photo',
+    extensions: ['.jpg', '.jpeg', '.png'],
+    help: 'Upload a square JPG or PNG photo, up to 2 MB.',
+  },
+  {
+    name: 'valid_id',
+    label: 'Valid ID',
+    extensions: ['.jpg', '.jpeg', '.png', '.pdf'],
+    help: 'Upload a clear photo or scan of your valid ID as a JPG, PNG, or PDF, up to 2 MB.',
+  },
+]
+
+function selectIdentityFile(name, event) {
+  identityFiles[name] = event.target.files[0] ?? null
+  delete identityErrors.value[name]
+}
 
 function downloadTemplate() {
   const { filename, contents } = template.value
@@ -269,9 +377,10 @@ async function handleSubmit() {
 
   apiError.value = ''
   notesError.value = ''
+  identityErrors.value = {}
   const uploading = uploadMode.value
-  const notes = form.notes.trim()
-  let payload = { purpose: form.purpose, notes }
+  let notes = form.notes.trim()
+  const payload = new FormData()
 
   if (uploading) {
     const attachment = file.value
@@ -281,9 +390,6 @@ async function handleSubmit() {
       apiError.value = 'Attach a completed ' + acceptedDocumentFormats.value + ' file up to 2 MB.'
       return
     }
-    payload = new FormData()
-    payload.append('purpose', form.purpose)
-    payload.append('notes', notes)
     payload.append('document', attachment)
   } else if (fields.value.length) {
     const errors = {}
@@ -297,17 +403,33 @@ async function handleSubmit() {
     fieldErrors.value = errors
     if (Object.keys(errors).length) return
     if (notes) details.push('Additional notes: ' + notes)
-    payload.notes = details.join('\n')
+    notes = details.join('\n')
   } else if (!notes) {
     notesError.value = 'Enter the details for your request.'
     return
   }
 
+  for (const { name, label, extensions, help } of identityRequirements) {
+    const attachment = identityFiles[name]
+    if (!attachment) {
+      identityErrors.value[name] = label + ' is required.'
+    } else if (attachment.size > 2 * 1024 * 1024 ||
+      !extensions.some(extension => attachment.name.toLowerCase().endsWith(extension))) {
+      identityErrors.value[name] = help
+    } else {
+      payload.append(name, attachment)
+    }
+  }
+  if (Object.keys(identityErrors.value).length) return
+
+  payload.append('purpose', form.purpose)
+  payload.append('notes', notes)
   loading.value = true
   try {
-    const config = uploading ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}
     const endpoint = uploading ? '/appointments/with-document' : '/appointments'
-    const { data } = await api.post(endpoint, payload, config)
+    const { data } = await api.post(endpoint, payload, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
     clearDraft()
     const { date, time } = data.appointment
     if (uploading && !data.document_attached) {
@@ -317,9 +439,14 @@ async function handleSubmit() {
     }
     router.push({ name: 'resident-appointments' })
   } catch (err) {
+    const errors = err.response?.data?.errors
+    for (const { name } of identityRequirements) {
+      if (errors?.[name]?.[0]) identityErrors.value[name] = errors[name][0]
+    }
+    if (Object.keys(identityErrors.value).length && !errors?.document) return
     apiError.value = uploading && [404, 405].includes(err.response?.status)
       ? 'Document booking is temporarily unavailable. Please try again shortly.'
-      : err.response?.data?.errors?.document?.[0] || err.response?.data?.message || 'Failed to book. Please try again.'
+      : errors?.document?.[0] || err.response?.data?.message || 'Failed to book. Please try again.'
   } finally {
     loading.value = false
   }

@@ -210,6 +210,19 @@
           >
             {{ selectedItem.document_extension ? 'Download Submitted Document' : 'Download Word Draft' }}
           </button>
+          <div v-if="selectedItem.identity_files?.length" class="space-y-2">
+            <p class="text-xs font-medium text-gray-500">Identification</p>
+            <AppButton
+              v-for="file in selectedItem.identity_files"
+              :key="file.kind"
+              variant="secondary"
+              class="w-full"
+              :disabled="downloading"
+              @click="downloadIdentityFile(selectedItem.id, file)"
+            >
+              Download {{ identityFileLabels[file.kind] }}
+            </AppButton>
+          </div>
           <button
             @click="showModal = false"
             class="w-full py-2 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
@@ -235,6 +248,7 @@ import {
   ArrowPathIcon,
 } from '@heroicons/vue/24/outline'
 import api from '@/services/api'
+import AppButton from '@/components/common/AppButton.vue'
 import AppointmentStatusBadge from '@/components/appointments/AppointmentStatusBadge.vue'
 import AppointmentActionModal from '@/components/appointments/AppointmentActionModal.vue'
 import { buildAppointmentDocument, downloadAppointmentFile } from '@/utils/appointmentDocument'
@@ -247,21 +261,39 @@ const showModal    = ref(false)
 const selectedItem = ref(null)
 const appointments = ref([])
 const downloading = ref(false)
+const identityFileLabels = {
+  id_photo: '1×1 ID photo',
+  valid_id: 'valid ID',
+}
 
-async function downloadDocument(appointment) {
+async function downloadAttachment(path, filename, label) {
+  downloading.value = true
+  try {
+    const { data } = await api.get(path, { responseType: 'blob' })
+    downloadAppointmentFile(data, filename)
+  } catch {
+    toast.error('Could not download the ' + label + '.')
+  } finally {
+    downloading.value = false
+  }
+}
+
+function downloadIdentityFile(appointmentId, file) {
+  const name = file.kind.replace('_', '-')
+  return downloadAttachment(
+    `/admin/appointments/${appointmentId}/identification/${file.kind}`,
+    `appointment-${appointmentId}-${name}.${file.extension}`,
+    identityFileLabels[file.kind],
+  )
+}
+
+function downloadDocument(appointment) {
   if (appointment.document_extension) {
-    downloading.value = true
-    try {
-      const { data } = await api.get('/admin/appointments/' + appointment.id + '/document', {
-        responseType: 'blob',
-      })
-      downloadAppointmentFile(data, 'appointment-' + appointment.id + '.' + appointment.document_extension)
-    } catch {
-      toast.error('Could not download the submitted document.')
-    } finally {
-      downloading.value = false
-    }
-    return
+    return downloadAttachment(
+      `/admin/appointments/${appointment.id}/document`,
+      `appointment-${appointment.id}.${appointment.document_extension}`,
+      'submitted document',
+    )
   }
 
   const title = appointment.purpose === 'Business Permit'

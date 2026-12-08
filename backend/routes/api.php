@@ -79,6 +79,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/admin/incidents',    [IncidentController::class,    'adminIndex']);
             Route::get('/admin/appointments', [AppointmentController::class, 'adminIndex']);
             Route::get('/admin/appointments/{appointment}/document', [AppointmentController::class, 'downloadDocument']);
+            Route::get('/admin/appointments/{appointment}/identification/{kind}', [AppointmentController::class, 'downloadIdentityFile'])
+                ->whereIn('kind', ['id_photo', 'valid_id']);
 
             Route::get('/admin/incidents/{incident}/photo', [IncidentController::class, 'photo']);
 
