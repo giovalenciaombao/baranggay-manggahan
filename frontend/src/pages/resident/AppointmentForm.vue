@@ -36,7 +36,7 @@
           <option value="" disabled>Select a purpose</option>
           <optgroup v-for="(group, label) in purposeGroups" :key="label" :label="label">
             <option v-for="purpose in Object.keys(group)" :key="purpose" :value="purpose">
-              {{ purpose === 'Business Permit' ? 'Barangay Clearance for Business Permit' : purpose }}
+              {{ purposeLabels[purpose] ?? purpose }}
             </option>
           </optgroup>
         </select>
@@ -48,8 +48,14 @@
         class="rounded-xl border border-primary-200 bg-primary-50 px-4 py-3"
       >
         <h2 id="appointment-checklist" class="text-sm font-semibold text-primary-dark">What to prepare</h2>
-        <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-gray-700 marker:text-primary">
+        <ul :lang="checklistLanguage" class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-gray-700 marker:text-primary">
           <li v-for="item in checklist" :key="item">{{ item }}</li>
+          <li v-if="form.purpose === 'Certificate of Indigency'">
+            Supporting documents depende sa paggagamitan:
+            <ul class="mt-1 list-disc space-y-1 pl-5 marker:text-primary">
+              <li v-for="item in indigencySupportingDocuments" :key="item">{{ item }}</li>
+            </ul>
+          </li>
         </ul>
       </section>
 
@@ -137,7 +143,7 @@
       </div>
 
       <fieldset class="space-y-3 border-t border-gray-200 pt-3">
-        <legend class="pr-2 text-sm font-medium text-gray-700">Identification</legend>
+        <legend class="pr-2 text-sm font-medium text-gray-700">Identification uploads for online booking</legend>
         <div v-for="requirement in identityRequirements" :key="requirement.name">
           <label :for="requirement.name" class="block text-sm font-medium text-gray-700 mb-1">
             {{ requirement.label }} <span class="text-red-400">*</span>
@@ -258,32 +264,48 @@ const documentFields = {
   ],
 }
 
-const barangayIdChecklist = [
-  'Proof of residency, such as a utility bill, lease contract, or land or house title.',
-  'A valid ID or birth certificate for verification during your visit.',
-  'A printed 1×1 or 2×2 ID photo, if requested.',
+const indigencySupportingDocuments = [
+  'Medical Assistance: Medical Abstract o Certificate, reseta, o hospital bill.',
+  'Burial Assistance: Death Certificate.',
+  'Educational Assistance o Scholarship: School Enrollment Form o Assessment Form.',
 ]
 
-const incomeCertificateChecklist = [
-  'A valid ID and proof of residency in the barangay.',
-  'If requested, a brief statement or proof of your financial or employment status, or the reason you need the certificate, such as medical, educational, or financial assistance.',
-]
+const purposeLabels = {
+  'Barangay ID Application': 'Barangay ID Application (Bago)',
+  'Business Permit': 'Barangay Clearance for Business Permit (Bago o Renewal)',
+  'Barangay Clearance': 'Barangay Clearance (General, Employment, Loan, Police Clearance)',
+}
 
 const purposeGroups = {
   'IDs & Residency Certificates': {
-    'Barangay ID Application': barangayIdChecklist,
+    'Barangay ID Application': [
+      'Valid government ID na may nakalagay na kasalukuyang address sa barangay.',
+      'Proof of residency o billing, gaya ng Meralco, Manila Water, o internet bill na nakapangalan sa aplikante, magulang, o asawa.',
+      'Authorization letter at valid ID ng may-ari ng bahay o ng taong nakapangalan sa bill kung nakikitira o nangungupahan.',
+      '1×1 o 2×2 ID picture kung walang onsite na pagkuha ng litrato.',
+      'Application form na sinagutan sa barangay o online.',
+    ],
     'Barangay ID Renewal': [
-      ...barangayIdChecklist,
-      'Your old or expired Barangay ID.',
+      'Lumang Barangay ID na isusuko o ipapakita para sa beripikasyon.',
+      'Proof of billing kung lumipat ng tirahan sa loob ng barangay.',
+      'Affidavit of Loss kung nawala ang lumang ID at magpapa-renew o magpapakuha ng kapalit.',
     ],
     'Certificate of Residency': [
-      'Proof that you currently live in the barangay, such as a utility bill, lease agreement, or endorsement from a homeowner or household head.',
-      'A valid ID.',
+      'Valid ID na may address sa barangay.',
+      'Proof of billing, gaya ng bill sa kuryente o tubig, o barangay census record.',
+      'Landlord Certification o Contract of Lease kung nangungupahan at wala pang ID o bill na nakapangalan sa aplikante. Karaniwang kailangan na nakatira na sa barangay nang hindi bababa sa anim na buwan.',
     ],
   },
   'Indigency, Low Income & Good Moral Character': {
-    'Certificate of Indigency': incomeCertificateChecklist,
-    'Certificate of Low Income': incomeCertificateChecklist,
+    'Certificate of Indigency': [
+      'Valid ID at proof of residency.',
+      'Social Case Study Report o patunay ng kawalan ng sapat na kita. Maaaring mag-interview ang Barangay Social Worker o BHW.',
+    ],
+    'Certificate of Low Income': [
+      'Valid ID at proof of residency.',
+      'Patunay ng kita, gaya ng payslip o Certificate of Employment na may nakasaad na sahod. Kung walang pormal na trabaho, maghanda ng Affidavit of Low Income o Affidavit of No Income.',
+      'Layunin ng pagkuha, gaya ng requirement para sa scholarship, DSWD, o PAO.',
+    ],
     'Certificate of Good Moral Character': [
       'A valid ID and proof of residency.',
       'If requested, the purpose of the certificate, such as employment, a scholarship, or a school requirement.',
@@ -291,26 +313,32 @@ const purposeGroups = {
   },
   'Business-Related Requests': {
     'Business Permit': [
-      'The trade name, type of business, and business address.',
-      'Proof of the business location, such as a lease or proof of property ownership.',
-      'DTI, SEC, or CDA registration, if applicable.',
-      'A valid ID for the business owner or applicant.',
+      'DTI Registration para sa sole proprietorship o SEC Registration para sa corporation o partnership.',
+      'Contract of Lease kung inuupahan ang puwesto. Kung sariling pag-aari, Transfer Certificate of Title (TCT) o Tax Declaration.',
+      'Valid ID ng may-ari ng negosyo.',
+      'Lumang Barangay Business Clearance at Mayor’s Permit kung renewal.',
+      'Sketch o location map ng negosyo para sa ocular inspection ng barangay.',
     ],
     'Certification for Business Closure': [
-      'Proof of prior business registration or clearance.',
-      'The business name, address, owner’s name, and date of closure.',
-      'A valid ID or an authorization if a representative is filing.',
+      'Letter of Request para sa pagsasara ng negosyo na nagsasaad kung kailan huminto ang operasyon.',
+      'Orihinal na huling Barangay Business Clearance.',
+      'Huling Mayor’s Permit o Business Permit.',
+      'Affidavit of Closure kung hihingin ng barangay, halimbawa kung matagal nang nagsara bago nai-report.',
+      'Valid ID ng may-ari ng negosyo.',
     ],
   },
   'General Clearance, Complaints & Other Purposes': {
     'Barangay Clearance': [
-      'A valid ID and proof of residency.',
-      'The specific purpose of the clearance, such as employment, police or NBI clearance, a bank or loan application, or another legal or personal matter.',
+      'Valid ID, o Birth Certificate o School ID para sa first-time job seekers.',
+      'Proof of residency.',
+      'Oath of Undertaking kung gagamitin ang clearance sa ilalim ng First Time Jobseekers Assistance Act para libre ang bayad.',
+      '2×2 ID picture kung walang onsite camera ang barangay.',
     ],
     'Complaint Filing': [
-      'A valid ID.',
-      'Basic personal details of the complainant and respondent.',
-      'A clear account of what happened, including relevant dates and any supporting details or documents for barangay mediation (Katarungang Pambarangay).',
+      'Valid ID ng nagrereklamo (complainant).',
+      'Buong pangalan at eksaktong address ng inirereklamo (respondent). Dapat ay residente o nasa loob ng hurisdiksyon ng barangay.',
+      'Nakasulat na salaysay ng reklamo na naglalahad kung ano ang nangyari, kailan ito nangyari, at saan ito naganap.',
+      'Mga ebidensya o dokumento, gaya ng kontrata, resibo, larawan, medical certificate kung may pisikal na pananakit, o listahan ng mga testigo.',
     ],
     'Others': [
       'Requirements depend on the document or service you specify in Request details.',
@@ -337,6 +365,7 @@ const { form, clearDraft } = useFormDraft('appointment', {
   ...documentDefaults,
 })
 const checklist = computed(() => checklistsByPurpose[form.purpose] ?? [])
+const checklistLanguage = computed(() => ['Certificate of Good Moral Character', 'Others'].includes(form.purpose) ? 'en' : 'fil')
 const fields = computed(() => documentFields[form.purpose] ?? [])
 const fieldErrors = ref({})
 const template = computed(() => appointmentTemplate(form.purpose))
