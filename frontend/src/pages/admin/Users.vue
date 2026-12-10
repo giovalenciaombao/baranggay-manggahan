@@ -307,6 +307,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import api from '@/services/api'
 import { useFormDraft } from '@/composables/useFormDraft'
+import { residencyProofLabels } from '@/utils/residencyProof'
 import AppBadge from '@/components/common/AppBadge.vue'
 import AppButton from '@/components/common/AppButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
@@ -339,12 +340,6 @@ const statusMap = {
   pending:   { variant: 'warning', label: 'Pending'   },
   rejected:  { variant: 'danger',  label: 'Rejected'  },
   suspended: { variant: 'default', label: 'Suspended' },
-}
-
-const proofLabels = {
-  barangay_id:       'Barangay ID',
-  billing_statement: 'Billing statement',
-  hoa_certificate:    'HOA Certificate',
 }
 
 const filters = computed(() => [
@@ -426,7 +421,7 @@ function initials(name) {
 }
 
 function proofLabel(type) {
-  return proofLabels[type] ?? '—'
+  return residencyProofLabels[type] ?? '—'
 }
 
 function formatDate(value) {

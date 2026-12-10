@@ -10,10 +10,20 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    private const RESIDENCY_PROOF_TYPES = [
+        'barangay_id',
+        'national_id',
+        'philhealth_id',
+        'drivers_license',
+        'billing_statement',
+        'hoa_certificate',
+    ];
+
     public function register(Request $request)
     {
         $request->validate([
@@ -23,7 +33,7 @@ class AuthController extends Controller
             'contact_number'  => 'required|string',
             'address'         => 'required|string',
             'password'        => 'required|min:8|confirmed',
-            'proof_type'      => 'required|in:barangay_id,billing_statement,hoa_certificate',
+            'proof_type'      => ['required', Rule::in(self::RESIDENCY_PROOF_TYPES)],
             'proof'           => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'privacy_consent' => 'accepted',
         ], [
@@ -96,7 +106,7 @@ class AuthController extends Controller
         }
 
         $request->validate([
-            'proof_type'      => 'required|in:barangay_id,billing_statement,hoa_certificate',
+            'proof_type'      => ['required', Rule::in(self::RESIDENCY_PROOF_TYPES)],
             'proof'           => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'privacy_consent' => 'accepted',
         ], [

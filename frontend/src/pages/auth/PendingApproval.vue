@@ -24,15 +24,14 @@
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1.5">Document type</label>
+          <label for="pending-proof-type" class="block text-sm font-medium text-gray-700 mb-1.5">Document type</label>
           <select
+            id="pending-proof-type"
             v-model="proofDraft.type"
             class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
           >
             <option value="">Select document type</option>
-            <option value="barangay_id">Barangay ID</option>
-            <option value="billing_statement">Billing statement</option>
-            <option value="hoa_certificate">HOA Certificate</option>
+            <option v-for="(label, type) in residencyProofLabels" :key="type" :value="type">{{ label }}</option>
           </select>
           <p v-if="errors.proof_type" class="text-xs text-red-500 mt-1">{{ errors.proof_type }}</p>
         </div>
@@ -100,6 +99,7 @@ import { useToast } from 'vue-toastification'
 import { ArrowUpTrayIcon, ExclamationCircleIcon } from '@heroicons/vue/24/outline'
 import { useAuthStore } from '@/stores/auth'
 import { useFormDraft } from '@/composables/useFormDraft'
+import { residencyProofLabels } from '@/utils/residencyProof'
 import AppButton from '@/components/common/AppButton.vue'
 import PrivacyConsent from '@/components/common/PrivacyConsent.vue'
 

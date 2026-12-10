@@ -53,7 +53,7 @@
       <div class="rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
         <h2 class="text-2xl font-semibold text-primary-dark">Before you register</h2>
         <p class="mt-3 text-sm leading-relaxed text-gray-700">
-          Have your Barangay ID, billing statement, or HOA Certificate ready. Barangay staff review your proof of residency before activating your account.
+          Have one document ready for your proof of residency. You can use a Barangay ID, National ID, PhilHealth ID, Driver’s License, billing statement, or HOA Certificate. Barangay staff review your document before activating your account.
         </p>
         <RouterLink to="/register" class="btn-primary mt-5">Register</RouterLink>
       </div>

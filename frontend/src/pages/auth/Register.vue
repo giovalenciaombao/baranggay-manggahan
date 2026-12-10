@@ -79,18 +79,17 @@
 
           <!-- Proof of residency -->
           <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-1.5">
+            <label for="registration-proof-type" class="block text-sm font-medium text-gray-700 mb-1.5">
               Proof of residency <span class="text-red-500">*</span>
             </label>
 
             <select
+              id="registration-proof-type"
               v-model="form.proof_type"
               class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary mb-1"
             >
               <option value="">Select document type</option>
-              <option value="barangay_id">Barangay ID</option>
-              <option value="billing_statement">Billing statement</option>
-              <option value="hoa_certificate">HOA Certificate</option>
+              <option v-for="(label, type) in residencyProofLabels" :key="type" :value="type">{{ label }}</option>
             </select>
             <p v-if="errors.proof_type" class="text-xs text-red-500 mb-2">{{ errors.proof_type }}</p>
 
@@ -218,6 +217,7 @@ import AppButton from '@/components/common/AppButton.vue'
 import GoogleIcon from '@/components/common/GoogleIcon.vue'
 import PrivacyConsent from '@/components/common/PrivacyConsent.vue'
 import { useFormDraft } from '@/composables/useFormDraft'
+import { residencyProofLabels } from '@/utils/residencyProof'
 
 const authStore = useAuthStore()
 const router    = useRouter()
