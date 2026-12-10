@@ -387,7 +387,7 @@ const identityRequirements = [
     name: 'valid_id',
     label: 'Valid ID',
     extensions: ['.jpg', '.jpeg', '.png', '.pdf'],
-    help: 'Upload a clear photo or scan of your valid ID as a JPG, PNG, or PDF, up to 2 MB.',
+    help: 'Accepted IDs include National ID, PhilHealth ID, and Driver’s License. Upload a clear JPG, PNG, or PDF up to 2 MB.',
   },
 ]
 
