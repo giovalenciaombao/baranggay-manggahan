@@ -55,7 +55,7 @@ class AppointmentController extends Controller
     {
         $request->validate(['date' => 'required|date_format:Y-m-d']);
         $date = Carbon::parse($request->date, self::TIMEZONE);
-        if ($date->isWeekend() || $this->isHoliday($date)) {
+        if ($this->isHoliday($date)) {
             return response()->json(['date' => $request->date, 'slots' => [], 'taken' => []]);
         }
 
@@ -123,7 +123,7 @@ class AppointmentController extends Controller
                 ->groupBy(fn (Appointment $appointment) => $appointment->date->toDateString());
 
             while ($date <= $end) {
-                if ($date->isWeekday() && !$this->isHoliday($date)) {
+                if (!$this->isHoliday($date)) {
                     $day = $date->toDateString();
                     $taken = $bookings->get($day, collect())->pluck('time')->all();
 
@@ -212,11 +212,6 @@ class AppointmentController extends Controller
 
         if ($status === Appointment::STATUS_RESCHEDULED) {
             $slot = Carbon::parse("$request->date $request->time", self::TIMEZONE);
-            if ($slot->isWeekend()) {
-                throw ValidationException::withMessages([
-                    'date' => 'Appointments are available Monday through Friday.',
-                ]);
-            }
             if ($this->isHoliday($slot)) {
                 throw ValidationException::withMessages([
                     'date' => 'The barangay office is closed on this holiday. Choose another date.',

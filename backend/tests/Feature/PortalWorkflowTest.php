@@ -16,7 +16,7 @@ class PortalWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_system_assigns_the_next_unoccupied_weekday_slot(): void
+    public function test_system_assigns_the_next_unoccupied_slot_including_weekends(): void
     {
         $this->travelTo(Carbon::parse('2026-11-27 15:30', 'Asia/Manila'));
         Sanctum::actingAs($this->createActiveUser('resident'));
@@ -36,7 +36,13 @@ class PortalWorkflowTest extends TestCase
 
         $this->post('/api/appointments', $payload, ['Accept' => 'application/json'])
             ->assertCreated()
-            ->assertJsonPath('appointment.date', '2026-12-01')
+            ->assertJsonPath('appointment.date', '2026-11-28')
+            ->assertJsonPath('appointment.time', '8:00 AM');
+
+        $this->travelTo(Carbon::parse('2026-11-28 16:30', 'Asia/Manila'));
+        $this->post('/api/appointments', $payload, ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('appointment.date', '2026-11-29')
             ->assertJsonPath('appointment.time', '8:00 AM');
     }
 

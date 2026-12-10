@@ -143,12 +143,6 @@ function validate() {
   errors.admin_note = !form.admin_note.trim() ? 'Reason/note is required.' : ''
   errors.date = isReschedule.value && !form.date ? 'New date is required.' : ''
   errors.time = isReschedule.value && !form.time ? 'New time is required.' : ''
-  if (isReschedule.value && form.date) {
-    const day = new Date(form.date + 'T00:00:00Z').getUTCDay()
-    if (day === 0 || day === 6) {
-      errors.date = 'Appointments are available Monday through Friday.'
-    }
-  }
   return !errors.date && !errors.time && !errors.admin_note
 }
 
